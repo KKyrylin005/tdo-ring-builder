@@ -657,8 +657,8 @@
   setInterval(function () { if (session) { fixGemNormals(); applyPave(); tuneCentreStone(); } }, 600);
   function setPave(c) { paveColor = c; render(); updateWhatsApp(); watchPave(); }
   // Bands with side stones, by label: every pavé band, the twisted band (one strand is set with stones),
-  // plus the marquise, bezel, accent and side-stone bands
-  function hasSideStones(label) { return /pav|twist|marquise|bezel|accent|side stone/i.test(label || ''); }
+  // plus the marquise, bezel, accent and side-stone bands, and Chiraj's stone bands from 29.11
+  function hasSideStones(label) { return /pav|twist|marquise|bezel|accent|side stone|riviera|central park|baguette/i.test(label || ''); }
   function paveChosen() {
     var sel = session.selection(), band = session.axes().filter(function (a) { return a.key === 'shank'; })[0];
     var o = band && (band.options || []).filter(function (x) { return x.key === sel.shank; })[0];
@@ -764,6 +764,14 @@
     for (var deg = 18; deg <= 162; deg += 12) out.push(onBand(deg, sign * 1.5 * Math.sin(deg * Math.PI / 30)));
     return out.map(function (q) { return '<circle class="dot" cx="' + q[0].toFixed(2) + '" cy="' + q[1].toFixed(2) + '" r="1.25"/>'; }).join('');
   }
+  // A stone drawn at a point on the front of the band, turned along the band (extra turn in degrees)
+  var MARQ = function (rx, ry) { return '<path class="dot" d="M0 ' + (-ry) + 'Q' + rx * 1.6 + ' 0 0 ' + ry + 'Q' + (-rx * 1.6) + ' 0 0 ' + (-ry) + 'Z"/>'; };
+  var PEAR = '<path class="dot" d="M0 -2.6Q1.9 .2 1.9 1.1A1.9 1.9 0 0 1 -1.9 1.1Q-1.9 .2 0 -2.6Z"/>';
+  function at(deg, shape, turn) {
+    var t = deg * Math.PI / 180, q = onBand(deg);
+    var ang = Math.atan2(8.25 * Math.cos(t), -13.25 * Math.sin(t)) * 180 / Math.PI + (turn || 0);
+    return '<g transform="translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ') rotate(' + ang.toFixed(1) + ')">' + shape + '</g>';
+  }
   var BANDS = {
     solitaire: RING,
     pave: RING + dots([20, 40, 60, 80, 100, 120, 140, 160], 1.15),
@@ -776,7 +784,16 @@
     splitPave: RING + dots([25, 43, 61, 79, 97, 115, 133, 151], .9, -1.4) + dots([25, 43, 61, 79, 97, 115, 133, 151], .9, 1.4),
     flushAccent: RING + dots([48, 64, 80, 100, 116, 132], 1.3, 0, 'open') + dots([48, 64, 80, 100, 116, 132], .55),
     sideStone: RING + dots([60, 76, 104, 120], 1.6),
-    vintageSideStone: RING + dots([60, 76, 104, 120], 1.6) + ticks([18, 28, 38, 48, 132, 142, 152, 162])
+    vintageSideStone: RING + dots([60, 76, 104, 120], 1.6) + ticks([18, 28, 38, 48, 132, 142, 152, 162]),
+    // Chiraj's bands from 29.11
+    wideBand: '<ellipse cx="20" cy="21.5" rx="15.5" ry="10.5"/><ellipse cx="20" cy="18.5" rx="10.5" ry="5.5"/>',
+    riviera: RING + dots([14, 26, 38, 50, 62, 74, 86, 98, 110, 122, 134, 146, 158, 170], .85),
+    centralPark: RING + at(68, MARQ(1.1, 2.6), 0) + at(112, MARQ(1.1, 2.6), 0) + at(52, MARQ(.9, 2), 0) + at(128, MARQ(.9, 2), 0) + at(80, MARQ(.8, 1.7), 70) + at(100, MARQ(.8, 1.7), -70),
+    floatingMarquise: RING + [40, 62, 118, 140].map(function (d) { return at(d, MARQ(1.1, 2.6), 90); }).join('') + dots([80, 86, 92, 98], .6),
+    floatingPearPave: RING + at(76, PEAR, 90) + at(104, PEAR, -90) + dots([20, 32, 44, 56, 124, 136, 148, 160], .8),
+    halfMoon: RING + at(74, '<path d="M0 -2.6A2.6 2.6 0 0 1 0 2.6Z"/>', 180) + at(106, '<path d="M0 -2.6A2.6 2.6 0 0 0 0 2.6Z"/>', 180),
+    pearSideStones: RING + at(74, PEAR, 90) + at(106, PEAR, -90),
+    taperedBaguette: RING + at(74, '<path d="M-2.2 -1.2L2.2 -.8L2.2 .8L-2.2 1.2Z"/>', 180) + at(106, '<path d="M-2.2 -.8L2.2 -1.2L2.2 1.2L-2.2 .8Z"/>', 180)
   };
   function iconFor(axis, opt) {
     var k = (opt.key + ' ' + opt.label).toLowerCase();
@@ -801,6 +818,14 @@
       var l = opt.label.toLowerCase();
       // The Twisted band has one strand set with stones (requirements, 20.11)
       if (l.indexOf('twist') > -1) return BANDS.twistedPave;
+      if (l.indexOf('wide band') > -1) return BANDS.wideBand;
+      if (l.indexOf('riviera') > -1) return BANDS.riviera;
+      if (l.indexOf('central park') > -1) return BANDS.centralPark;
+      if (l.indexOf('floating marquise') > -1) return BANDS.floatingMarquise;
+      if (l.indexOf('floating pear') > -1) return BANDS.floatingPearPave;
+      if (l.indexOf('half moon') > -1) return BANDS.halfMoon;
+      if (l.indexOf('pear side') > -1) return BANDS.pearSideStones;
+      if (l.indexOf('baguette') > -1) return BANDS.taperedBaguette;
       if (l.indexOf('split pav') > -1 || l.indexOf('double pav') > -1) return BANDS.splitPave;
       if (l.indexOf('petite pav') > -1) return BANDS.petitePave;
       if (l.indexOf('pav') > -1) return BANDS.pave;

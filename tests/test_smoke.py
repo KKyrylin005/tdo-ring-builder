@@ -31,6 +31,8 @@ def test_one_carat_and_all_shapes(page, base_url):
 
 
 NEW_BANDS = ['Solitaire', 'Pavé', 'Twisted', 'Marquise & round', 'Double pavé', 'Flush accent', 'Side stone', 'Ribbed side stone']
+# Chiraj's 8 bands from 29.11
+NEW_BANDS += ['Wide band', 'Riviera', 'Central Park', 'Floating marquise', 'Floating pear pavé', 'Half moon side stones', 'Pear side stones', 'Tapered baguette']
 
 
 def test_bands_have_icons_and_side_stones(page, base_url):
@@ -50,6 +52,11 @@ def test_bands_have_icons_and_side_stones(page, base_url):
     page.wait_for_function("document.querySelector('[data-axis=\"shank\"] .step-value').textContent.startsWith('Solitaire')")
     assert 'open' not in side.get_attribute('class')
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Ribbed side stone').first.click()
+    page.wait_for_function("document.querySelector('.side-stones').classList.contains('open')")
+    # 29.11 bands: Wide band is plain metal, Riviera is set with stones all round
+    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Wide band').first.click()
+    page.wait_for_function("!document.querySelector('.side-stones').classList.contains('open')")
+    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Riviera').first.click()
     page.wait_for_function("document.querySelector('.side-stones').classList.contains('open')")
     assert page.errors == []
 
