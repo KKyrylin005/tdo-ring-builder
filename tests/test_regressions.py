@@ -96,3 +96,22 @@ def test_radiant_gets_more_light_bounces_only_while_chosen(page, base_url):
     page.wait_for_function("session.selection().shape === 'round'", timeout=20000)
     page.wait_for_function('(' + js + ') === 5', timeout=30000)
     assert page.errors == []
+
+
+def test_colour_still_reaches_the_stone_after_going_back_to_a_shape(page, base_url):
+    """30.11: Round -> Oval -> Round, then a colour: iJewel coloured the old Oval stone, the Round one stayed white."""
+    open_builder(page, base_url)
+    page.wait_for_selector('#ring-3d.ready', timeout=90000)
+    js = """(() => { var v = viewers3d().find(x => x && x.scene), g;
+      v.scene.modelRoot.traverse(o => { if (o.isMesh && o.visible && o.material && o.material.name === 'Gem 01') g = o; });
+      return g && g.material.uniforms.color.value.getHexString(); })()"""
+    tile(page, 'shape', 'Oval').click()
+    page.wait_for_function("session.selection().shape === 'oval'", timeout=20000)
+    page.wait_for_timeout(1500)
+    tile(page, 'shape', 'Round').click()
+    page.wait_for_function("session.selection().shape === 'round'", timeout=20000)
+    page.wait_for_timeout(1500)
+    for label, hexc in (('Blue', 'b5cbdd'), ('Pink', 'f7e0e0'), ('White', 'ffffff')):
+        tile(page, 'centerStone', label).click()
+        page.wait_for_function('(' + js + ") === '" + hexc + "'", timeout=15000)
+    assert page.errors == []

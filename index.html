@@ -654,7 +654,46 @@
       if (changed) v.setDirty();
     });
   }
-  setInterval(function () { if (session) { fixGemNormals(); applyPave(); tuneCentreStone(); } }, 600);
+  // Centre stone colour. iJewel's SDK keeps hold of the stone material of the head it loaded last; go back to a head
+  // it has shown before (Round -> Oval -> Round) and every later colour goes to that old material, not the stone on
+  // screen (30.11, Kyrylo's video). So the stone on screen is set to the chosen colour here. The values are the five
+  // diamond materials of the iJewel configurator, read off the stone the SDK coloured right.
+  var STONE_LOOKS = {
+    'diamond-white-1': { color: [1, 1, 1], absorptionFactor: 0, boostFactors: [1, 1, 1], envMapIntensity: 2.32, gammaFactor: 1.2, rIndexDelta: 0, reflectivity: 0.02, refractiveIndex: 2.46, bounces: 5 },
+    'diamond-yellow-1': { color: [0.99110210, 0.96468625, 0.88792312], absorptionFactor: 1.3, boostFactors: [2.3, 2, 1], envMapIntensity: 1.03, gammaFactor: 1, rIndexDelta: 0.005, reflectivity: 0.5, refractiveIndex: 2.6, bounces: 6 },
+    'diamond-pink-1': { color: [0.93011086, 0.74540421, 0.74540421], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 },
+    'diamond-blue-1': { color: [0.46207700, 0.59720179, 0.72305513], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 },
+    'diamond-green-1': { color: [0.58407842, 0.76815115, 0.65140564], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 }
+  };
+  function near(a, b) { return Math.abs(a - b) < 1e-3; }
+  function keepCentreColour() {
+    var look = STONE_LOOKS[session.selection().centerStone];
+    if (!look) return;
+    viewers3d().forEach(function (v) {
+      if (!v || !v.scene || !v.scene.modelRoot) return;
+      var changed = false;
+      v.scene.modelRoot.traverse(function (o) {
+        var m = o.isMesh && o.material, u = m && m.uniforms;
+        if (!m || m.name !== 'Gem 01' || !u || !u.color || !u.color.value) return;
+        var c = u.color.value;
+        if (near(c.r, look.color[0]) && near(c.g, look.color[1]) && near(c.b, look.color[2]) &&
+            u.absorptionFactor && near(u.absorptionFactor.value, look.absorptionFactor)) return;
+        c.setRGB(look.color[0], look.color[1], look.color[2]);
+        ['absorptionFactor', 'envMapIntensity', 'gammaFactor', 'rIndexDelta', 'reflectivity', 'refractiveIndex'].forEach(function (k) {
+          if (u[k]) u[k].value = look[k];
+        });
+        if (u.boostFactors && u.boostFactors.value && u.boostFactors.value.fromArray) u.boostFactors.value.fromArray(look.boostFactors);
+        if (m.defines && m.defines.RAY_BOUNCES !== undefined) {
+          // tuneCentreStone returns to this when the shape has no bounce count of its own
+          m.userData.tdoBouncesBase = look.bounces;
+          if (m.defines.RAY_BOUNCES !== look.bounces) { m.defines.RAY_BOUNCES = look.bounces; m.userData.tdoBounces = look.bounces; m.needsUpdate = true; }
+        }
+        changed = true;
+      });
+      if (changed) v.setDirty();
+    });
+  }
+  setInterval(function () { if (session) { fixGemNormals(); applyPave(); keepCentreColour(); tuneCentreStone(); } }, 600);
   function setPave(c) { paveColor = c; render(); updateWhatsApp(); watchPave(); }
   // Bands with side stones, by label: every pavé band, the twisted band (one strand is set with stones),
   // plus the marquise, bezel, accent and side-stone bands, and Chiraj's stone bands from 29.11
