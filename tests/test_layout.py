@@ -56,5 +56,5 @@ def test_fast_band_switch_leaves_ui_in_step_with_selection(page, base_url):
     tile(page, 'shank', 'Solitaire').click()
     page.wait_for_timeout(2500)
     pressed = page.locator('[data-axis="shank"] > .opts .tile[aria-pressed="true"]').inner_text()
-    side_open = page.locator('.side-stones').evaluate('e => e.classList.contains("open")')
+    side_open = page.locator('.side-stones[data-axis="sideStones"]').evaluate('e => e.classList.contains("open")')
     assert pressed == 'Solitaire' and not side_open, (pressed, side_open)

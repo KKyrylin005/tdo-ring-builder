@@ -546,6 +546,20 @@
   };
   // Own keys only: a plain lookup would also accept "constructor", "toString" and other Object keys
   var paveColor = Object.prototype.hasOwnProperty.call(PAVE_LOOKS, params.get('pave')) ? params.get('pave') : 'White';
+  // Halo stones colour: the small stones around the centre on the Halo and Hidden Halo heads (layer Gem 02 in the
+  // head models). Same looks and same approach as the side stones, chosen in the Head style step.
+  var HALO_LABEL = 'Halo stones';
+  var HALO_KEY = 'haloStones';
+  var haloColor = Object.prototype.hasOwnProperty.call(PAVE_LOOKS, params.get('halo')) ? params.get('halo') : 'White';
+  function haloAxis() {
+    var opts = Object.keys(PAVE_LOOKS).map(function (c) { return { key: c, label: c, state: c === haloColor ? 'selected' : 'available' }; });
+    return { axis: { key: HALO_KEY, label: HALO_LABEL, kind: 'material', options: opts, virtual: 'halo' }, opts: opts };
+  }
+  // The model a mesh comes from: iJewel names each loaded model after its file (head_round_200ct_haloglb)
+  function inHeadModel(o, root) {
+    for (var p = o; p && p !== root; p = p.parent) if (/^head_/i.test(p.name || '')) return true;
+    return false;
+  }
   function isPaveAxis(a) { return a.key !== 'shank' && /pav/i.test(a.key + ' ' + (a.label || '')); }
   function paveAxis() {
     var opts = Object.keys(PAVE_LOOKS).map(function (c) { return { key: c, label: c, state: c === paveColor ? 'selected' : 'available' }; });
@@ -553,7 +567,8 @@
   }
   function ringLink() {
     return location.origin + location.pathname + '?' + (CONFIG.id !== CONFIG_ID ? 'id=' + CONFIG.id + '&' : '') + 'state=' + encodeURIComponent(session.stateString()) +
-      (paveChosen() && paveColor !== 'White' ? '&pave=' + paveColor : '');
+      (paveChosen() && paveColor !== 'White' ? '&pave=' + paveColor : '') +
+      (haloChosen() && haloColor !== 'White' ? '&halo=' + haloColor : '');
   }
   function viewers3d() { return (window.webGiViewers || []).slice(); }
   // Returns true once the stones wear the chosen colour, so the watcher can rest.
@@ -571,7 +586,8 @@
       if (!o.isMesh || !o.material) return;
       var isCentre = o.material.name === 'Gem 01';
       if (isCentre ? !whiteCentre : PAVE_LAYERS.indexOf(layer) < 0 && PAVE_LAYERS.indexOf(o.material.name) < 0) return;
-      var look = isCentre ? PAVE_LOOKS.White : PAVE_LOOKS[paveColor];
+      // Gem 02 is used both by the halo heads and by the first pavé bands: the model it sits in decides which colour
+      var look = isCentre ? PAVE_LOOKS.White : PAVE_LOOKS[inHeadModel(o, v.scene.modelRoot) ? haloColor : paveColor];
       seen = true;
       var m = o.material, u = m.uniforms || {};
       // iJewel rewrites this same material when a model reloads, so compare values, not a flag
@@ -695,6 +711,13 @@
   }
   setInterval(function () { if (session) { fixGemNormals(); applyPave(); keepCentreColour(); tuneCentreStone(); } }, 600);
   function setPave(c) { paveColor = c; render(); updateWhatsApp(); watchPave(); }
+  function setHalo(c) { haloColor = c; render(); updateWhatsApp(); watchPave(); }
+  // Heads with small stones around the centre: Halo and Hidden Halo
+  function haloChosen() {
+    var sel = session.selection(), head = session.axes().filter(function (a) { return a.key === 'head'; })[0];
+    var o = head && (head.options || []).filter(function (x) { return x.key === sel.head; })[0];
+    return !!o && /halo/i.test(o.label || '');
+  }
   // Bands with side stones, by label: every pavé band, the twisted band (one strand is set with stones),
   // plus the marquise, bezel, accent and side-stone bands, and Chiraj's stone bands from 29.11
   function hasSideStones(label) { return /pav|twist|marquise|bezel|accent|side stone|riviera|central park|baguette/i.test(label || ''); }
@@ -920,6 +943,7 @@
       var carat = fixedValue('carat');
       if (x.axis.key === 'shape' && carat && !caratMode) text += ' · ' + carat;
       if (x.axis.key === 'shank' && paveChosen()) text += ' · ' + paveColor + ' side stones';
+      if (x.axis.key === 'head' && haloChosen()) text += ' · ' + haloColor + ' halo stones';
       if (x.axis.key === 'headMetal' && mixMetals) {
         var sel = session.selection(), band = list.filter(function (y) { return y.axis.key === 'shankMetal'; })[0];
         var bo = band && band.opts.filter(function (o) { return o.key === sel.shankMetal; })[0];
@@ -952,15 +976,18 @@
   }
 
   function renderSide() {
-    var sideRow = stepsEl.querySelector('.side-stones');
-    if (!sideRow) return;
-    var on = paveChosen();
-    sideRow.classList.toggle('open', on);
-    sideRow.inert = !on;
-    sideRow.setAttribute('aria-hidden', on ? 'false' : 'true');
-    sideRow.querySelectorAll('.tile').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-opt') === paveColor ? 'true' : 'false'); });
-    var rr = stepsEl.querySelector('[data-review="' + PAVE_KEY + '"]');
-    if (rr) { rr.hidden = !on; rr.querySelector('.v').textContent = paveColor; }
+    [[PAVE_KEY, paveChosen(), paveColor], [HALO_KEY, haloChosen(), haloColor]].forEach(function (x) {
+      var key = x[0], on = x[1], colour = x[2];
+      var sideRow = stepsEl.querySelector('.side-stones[data-axis="' + key + '"]');
+      if (sideRow) {
+        sideRow.classList.toggle('open', on);
+        sideRow.inert = !on;
+        sideRow.setAttribute('aria-hidden', on ? 'false' : 'true');
+        sideRow.querySelectorAll('.tile').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-opt') === colour ? 'true' : 'false'); });
+      }
+      var rr = stepsEl.querySelector('[data-review="' + key + '"]');
+      if (rr) { rr.hidden = !on; rr.querySelector('.v').textContent = colour; }
+    });
   }
 
   // Hide or bring back tiles with a short fade, and let the rest glide to their new places (FLIP)
@@ -1133,19 +1160,21 @@
         }));
       });
       step.appendChild(row);
-      if (axis.key === 'shank') {
-        // Side stones colour, opens under the bands when a band with side stones is picked
-        var side = paveAxis();
+      if (axis.key === 'shank' || axis.key === 'head') {
+        // Stones colour: side stones open under the bands when a band with side stones is picked,
+        // halo stones under the head styles when Halo or Hidden Halo is picked
+        var halo = axis.key === 'head';
+        var side = halo ? haloAxis() : paveAxis(), sideLabel = halo ? HALO_LABEL : PAVE_LABEL;
         var sideRow = document.createElement('div');
         sideRow.className = 'band-metal side-stones';
-        sideRow.setAttribute('data-axis', PAVE_KEY);
-        sideRow.innerHTML = '<div class="band-metal-inner"><div class="step-count">Side stones</div></div>';
+        sideRow.setAttribute('data-axis', halo ? HALO_KEY : PAVE_KEY);
+        sideRow.innerHTML = '<div class="band-metal-inner"><div class="step-count">' + sideLabel + '</div></div>';
         var srow = document.createElement('div');
         srow.className = 'opts';
         srow.setAttribute('role', 'group');
-        srow.setAttribute('aria-label', 'Side stones');
+        srow.setAttribute('aria-label', sideLabel);
         side.opts.forEach(function (opt, n) {
-          var t = tileFor(side.axis, opt, function () { setPave(opt.key); });
+          var t = tileFor(side.axis, opt, function () { (halo ? setHalo : setPave)(opt.key); });
           t.style.setProperty('--i', n);
           srow.appendChild(t);
         });
@@ -1227,6 +1256,7 @@
       reviewRow(key, stepNames[i], i);
       if (key === 'shape' && !caratMode && fixedValue('carat')) reviewRow('carat', 'Carat', -1).querySelector('.v').textContent = fixedValue('carat');
       if (key === 'shank') reviewRow(PAVE_KEY, 'Side stones', i).hidden = true;
+      if (key === 'head') reviewRow(HALO_KEY, HALO_LABEL, i).hidden = true;
     });
     stepsEl.appendChild(review);
     buildSecnav(list);
@@ -1437,6 +1467,7 @@
       var o = (a.options || []).filter(function (x) { return x.key === sel[a.key]; })[0];
       return axisName(a) + ': ' + (o ? o.label : sel[a.key]);
     });
+    if (haloChosen()) parts.push(HALO_LABEL + ': ' + haloColor);
     if (paveChosen()) parts.push(PAVE_LABEL + ': ' + paveColor);
     return parts.join(' · ');
   }

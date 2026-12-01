@@ -11,7 +11,7 @@ def test_pave_param_rejects_prototype_keys(page, base_url):
     value = page.locator('[data-axis="shank"] .step-value').inner_text()
     assert 'constructor' not in value, value
     # one side stone colour is always marked as picked
-    assert page.locator('.side-stones .tile[aria-pressed="true"]').count() == 1
+    assert page.locator('.side-stones[data-axis="sideStones"] .tile[aria-pressed="true"]').count() == 1
 
 
 def test_pave_param_does_not_rebuild_the_material_in_a_loop(page, base_url):
@@ -115,3 +115,24 @@ def test_colour_still_reaches_the_stone_after_going_back_to_a_shape(page, base_u
         tile(page, 'centerStone', label).click()
         page.wait_for_function('(' + js + ") === '" + hexc + "'", timeout=15000)
     assert page.errors == []
+
+
+# Halo and Hidden Halo heads: the stones around the centre get their own colour, apart from the band's side stones
+def test_halo_stones_have_their_own_colour(page, base_url):
+    open_builder(page, base_url)
+    page.wait_for_selector('#ring-3d.ready', timeout=60000)
+    go_to_step(page, 'Head style')
+    row = '.side-stones[data-axis="haloStones"]'
+    assert not page.locator(row).evaluate('e => e.classList.contains("open")')
+    page.locator('[data-axis="head"] > .opts .tile').filter(has=page.get_by_text('Halo', exact=True)).first.click()
+    page.wait_for_function(f"document.querySelector('{row}').classList.contains('open')")
+    page.locator(row + ' .tile[data-opt="Pink"]').click()
+    colours = """() => { const out = {}; const v = window.webGiViewers[window.webGiViewers.length - 1];
+      v.scene.modelRoot.traverse(o => { if (!o.isMesh || !o.material || o.material.name !== 'Gem 02') return;
+        let p = o, head = false; while (p) { if (/^head_/i.test(p.name || '')) head = true; p = p.parent; }
+        out[head ? 'head' : 'band'] = '#' + o.material.color.getHexString(); }); return out; }"""
+    page.wait_for_function(f"({colours})().head === '#f7e0e0'", timeout=60000)
+    assert 'Pink halo stones' in page.locator('[data-axis="head"] .step-value').inner_text()
+    # 4 Prong has no halo: the choice folds away
+    page.locator('[data-axis="head"] > .opts .tile').filter(has=page.get_by_text('4 Prong', exact=True)).first.click()
+    page.wait_for_function(f"!document.querySelector('{row}').classList.contains('open')")

@@ -47,17 +47,17 @@ def test_bands_have_icons_and_side_stones(page, base_url):
         assert b in labels, labels
     icons = tiles.evaluate_all('els => els.filter(e => !e.disabled && e.getAttribute("aria-disabled") !== "true").map(e => e.querySelector("svg").innerHTML)')
     assert len(set(icons)) == len(icons), 'every band a shopper can pick needs its own icon'
-    side = page.locator('#steps .side-stones')
+    side = page.locator('#steps .side-stones[data-axis="sideStones"]')
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Solitaire').first.click()
     page.wait_for_function("document.querySelector('[data-axis=\"shank\"] .step-value').textContent.startsWith('Solitaire')")
     assert 'open' not in side.get_attribute('class')
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Ribbed side stone').first.click()
-    page.wait_for_function("document.querySelector('.side-stones').classList.contains('open')")
+    page.wait_for_function("document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
     # 29.11 bands: Wide band is plain metal, Riviera is set with stones all round
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Wide band').first.click()
-    page.wait_for_function("!document.querySelector('.side-stones').classList.contains('open')")
+    page.wait_for_function("!document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Riviera').first.click()
-    page.wait_for_function("document.querySelector('.side-stones').classList.contains('open')")
+    page.wait_for_function("document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
     assert page.errors == []
 
 
