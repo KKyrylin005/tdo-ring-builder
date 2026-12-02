@@ -310,7 +310,8 @@
   .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
   /* A row of five (shapes, stone colours, side stones) stays on one line, also on a phone */
   .opts:has(> .tile:nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 88px; padding: 12px 4px; border: 1px solid var(--line); background: #fff; color: var(--text-2); font: inherit; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; transition: border-color var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease), opacity var(--t-hover) var(--ease), transform var(--t-fast) var(--ease); }
+  /* Icons start at the same height in every tile, so a two-line label does not push its icon up */
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 88px; padding: 16px 4px 12px; border: 1px solid var(--line); background: #fff; color: var(--text-2); font: inherit; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; transition: border-color var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease), opacity var(--t-hover) var(--ease), transform var(--t-fast) var(--ease); }
   .tile:active { transform: scale(.98); }
   .tile[aria-pressed="true"] { border-color: var(--green); background: var(--selected); color: var(--green); }
   /* No 3D model yet (or not makeable with the other choices): grey, flat and not clickable */
@@ -345,11 +346,12 @@
 
   /* Section bar: one tab per choice, sticks while the choices scroll, the green line glides to the one in view */
   .secnav { position: sticky; top: 0; z-index: 2; margin: 0 0 8px; background: #fff; border-bottom: 1px solid var(--line); }
-  .secnav-track { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  /* Equal columns, so every tab fits the panel; a long value wraps to a second line instead of being cut */
+  .secnav-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; overflow-x: auto; scrollbar-width: none; }
   .secnav-track::-webkit-scrollbar { display: none; }
-  .secnav button { flex: 1 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 48px; padding: 8px 8px 12px 0; border: 0; background: none; color: var(--text-3); font: inherit; text-align: left; cursor: pointer; transition: color var(--t-hover) var(--ease); }
+  .secnav button { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 48px; padding: 8px 0 12px; border: 0; background: none; color: var(--text-3); font: inherit; text-align: left; cursor: pointer; transition: color var(--t-hover) var(--ease); }
   .secnav .n { font-size: 12px; line-height: 16px; }
-  .secnav .v { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 20px; color: var(--text-2); transition: color var(--t-hover) var(--ease); }
+  .secnav .v { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 18px; color: var(--text-2); transition: color var(--t-hover) var(--ease); }
   .secnav button:hover, .secnav button[aria-current="true"] { color: var(--green); }
   .secnav button[aria-current="true"] .v { color: var(--text); }
   .secnav button:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
@@ -368,7 +370,8 @@
     .stepper { order: 2; margin-top: 16px; }
     .secnav { top: calc(var(--stage-height) + 8px); margin: 0 -20px 8px; padding: 0 20px; }
     .secnav .v { display: none; }
-    .secnav button { min-height: 44px; padding: 12px 12px 12px 0; }
+    .secnav-track { display: flex; gap: 4px; }
+    .secnav button { flex: 1 0 auto; min-height: 44px; padding: 12px 12px 12px 0; }
     .secnav .n { font-size: 13px; line-height: 20px; }
     .panel .actions { order: 3; margin-top: 16px; }
     .panel h1 { font-size: 30px; }
@@ -953,8 +956,11 @@
       }
       var sv = step.querySelector('.step-value');
       if (sv && sv.textContent !== text) { var had = sv.textContent; sv.textContent = text; if (had) soften(sv); }
+      // The bar shows only the choice itself, short: the carat and stone colours live in the section header
+      var navText = reviewText.replace(/ 18K$/, '');
+      if (x.axis.key === 'headMetal' && mixMetals && text !== reviewText) navText = text.replace(/^Head /, '').replace(' · Band ', ' + ').replace(/ Gold/g, '');
       var sb = secTrack.querySelector('[data-sec="' + x.axis.key + '"] .v');
-      if (sb && sb.textContent !== text) { var hadSb = sb.textContent; sb.textContent = text; if (hadSb) soften(sb); }
+      if (sb && sb.textContent !== navText) { var hadSb = sb.textContent; sb.textContent = navText; if (hadSb) soften(sb); }
       var rr = stepsEl.querySelector('[data-review="' + x.axis.key + '"] .v');
       if (rr) rr.textContent = reviewText;
       x.opts.forEach(function (opt) {
