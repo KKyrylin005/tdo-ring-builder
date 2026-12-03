@@ -33,6 +33,7 @@ def test_one_carat_and_all_shapes(page, base_url):
 NEW_BANDS = ['Solitaire', 'Pavé', 'Twisted', 'Marquise & round', 'Double pavé', 'Flush accent', 'Side stone', 'Ribbed side stone']
 # Chiraj's 8 bands from 29.11
 NEW_BANDS += ['Wide band', 'Riviera', 'Central Park', 'Floating marquise', 'Floating pear pavé', 'Half moon side stones', 'Pear side stones', 'Tapered baguette']
+NEW_BANDS += ['Double twist', '3-sided pavé', 'Diamond arch', 'Scatter']
 
 
 def test_bands_have_icons_and_side_stones(page, base_url):

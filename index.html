@@ -723,7 +723,7 @@
   }
   // Bands with side stones, by label: every pavé band, the twisted band (one strand is set with stones),
   // plus the marquise, bezel, accent and side-stone bands, and Chiraj's stone bands from 29.11
-  function hasSideStones(label) { return /pav|twist|marquise|bezel|accent|side stone|riviera|central park|baguette/i.test(label || ''); }
+  function hasSideStones(label) { return /pav|twist|marquise|bezel|accent|side stone|riviera|central park|baguette|half moon|pear|arch|scatter/i.test(label || ''); }
   function paveChosen() {
     var sel = session.selection(), band = session.axes().filter(function (a) { return a.key === 'shank'; })[0];
     var o = band && (band.options || []).filter(function (x) { return x.key === sel.shank; })[0];
@@ -858,6 +858,17 @@
     floatingPearPave: RING + at(76, PEAR, 90) + at(104, PEAR, -90) + dots([20, 32, 44, 56, 124, 136, 148, 160], .8),
     halfMoon: RING + at(74, '<path d="M0 -2.6A2.6 2.6 0 0 1 0 2.6Z"/>', 180) + at(106, '<path d="M0 -2.6A2.6 2.6 0 0 0 0 2.6Z"/>', 180),
     pearSideStones: RING + at(74, PEAR, 90) + at(106, PEAR, -90),
+    // Chiraj's bands from 03.12
+    doubleTwist: RING + twistPath(1) + twistPath(-1) + twistDots(1) + twistDots(-1),
+    threeSidedPave: RING + dots([22, 38, 54, 70, 86, 102, 118, 134, 150], .95) + dots([30, 46, 62, 78, 94, 110, 126, 142], .55, -1.7) + dots([30, 46, 62, 78, 94, 110, 126, 142], .55, 1.7),
+    diamondArch: RING + (function () {
+      var pts = [], d = '';
+      for (var deg = 50; deg <= 130; deg += 5) { var q = onBand(deg, -4.2 * Math.sin((deg - 50) / 80 * Math.PI)); pts.push(q); d += (deg > 50 ? 'L' : 'M') + q[0].toFixed(2) + ' ' + q[1].toFixed(2); }
+      return '<path d="' + d + '"/>' + [62, 74, 86, 98, 110, 122].map(function (deg) { var q = onBand(deg, -4.2 * Math.sin((deg - 50) / 80 * Math.PI) + .2); return '<circle class="dot" cx="' + q[0].toFixed(2) + '" cy="' + q[1].toFixed(2) + '" r=".75"/>'; }).join('');
+    })(),
+    scatter: RING + [[24, 1, -.6], [36, .7, .8], [47, 1.3, 0], [60, .8, -.9], [70, 1.1, .7], [82, 1.5, 0], [98, 1.5, 0], [110, 1.1, -.7], [120, .8, .9], [133, 1.3, 0], [144, .7, -.8], [156, 1, .6]].map(function (x) {
+      var q = onBand(x[0], x[2]); return '<circle class="dot" cx="' + q[0].toFixed(2) + '" cy="' + q[1].toFixed(2) + '" r="' + x[1] + '"/>';
+    }).join(''),
     taperedBaguette: RING + at(74, '<path d="M-2.2 -1.2L2.2 -.8L2.2 .8L-2.2 1.2Z"/>', 180) + at(106, '<path d="M-2.2 -.8L2.2 -1.2L2.2 1.2L-2.2 .8Z"/>', 180)
   };
   function iconFor(axis, opt) {
@@ -882,7 +893,11 @@
       // By label only: iJewel keys can carry old names (Solitaire's key is "solitairepave")
       var l = opt.label.toLowerCase();
       // The Twisted band has one strand set with stones (requirements, 20.11)
+      if (l.indexOf('double twist') > -1) return BANDS.doubleTwist;
       if (l.indexOf('twist') > -1) return BANDS.twistedPave;
+      if (l.indexOf('3-sided') > -1 || l.indexOf('three-sided') > -1) return BANDS.threeSidedPave;
+      if (l.indexOf('arch') > -1) return BANDS.diamondArch;
+      if (l.indexOf('scatter') > -1) return BANDS.scatter;
       if (l.indexOf('wide band') > -1) return BANDS.wideBand;
       if (l.indexOf('riviera') > -1) return BANDS.riviera;
       if (l.indexOf('central park') > -1) return BANDS.centralPark;
