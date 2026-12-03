@@ -311,7 +311,7 @@
   /* A row of five (shapes, stone colours, side stones) stays on one line, also on a phone */
   .opts:has(> .tile:nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   /* Icons start at the same height in every tile, so a two-line label does not push its icon up */
-  .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 88px; padding: 16px 4px 12px; border: 1px solid var(--line); background: #fff; color: var(--text-2); font: inherit; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; transition: border-color var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease), opacity var(--t-hover) var(--ease), transform var(--t-fast) var(--ease); }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 88px; padding: 16px 0 12px; border: 1px solid var(--line); background: #fff; color: var(--text-2); font: inherit; font-size: 12px; line-height: 16px; text-align: center; cursor: pointer; transition: border-color var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease), opacity var(--t-hover) var(--ease), transform var(--t-fast) var(--ease); }
   .tile:active { transform: scale(.98); }
   .tile[aria-pressed="true"] { border-color: var(--green); background: var(--selected); color: var(--green); }
   /* No 3D model yet (or not makeable with the other choices): grey, flat and not clickable */
@@ -324,7 +324,8 @@
   .tile svg .dot { fill: currentColor; stroke: none; }
   .tile .swatch { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(24,27,26,.16); box-shadow: inset 0 -6px 10px rgba(24,27,26,.08); outline: 1px solid transparent; outline-offset: 0; transition: outline-color var(--t-hover) var(--ease), outline-offset var(--t-fill) var(--ease), transform var(--t-fill) var(--ease); }
   .tile[aria-pressed="true"] .swatch { outline-color: var(--green); outline-offset: 3px; }
-  .tile-label { max-width: 100%; overflow-wrap: anywhere; }
+  /* A word stays whole (Champagne used to break as Champagn-e) */
+  .tile-label { max-width: 100%; overflow-wrap: normal; }
 
   .panel .actions { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
   button.btn { width: 100%; font: inherit; font-size: 12px; cursor: pointer; }
@@ -682,7 +683,11 @@
     'diamond-yellow-1': { color: [0.99110210, 0.96468625, 0.88792312], absorptionFactor: 1.3, boostFactors: [2.3, 2, 1], envMapIntensity: 1.03, gammaFactor: 1, rIndexDelta: 0.005, reflectivity: 0.5, refractiveIndex: 2.6, bounces: 6 },
     'diamond-pink-1': { color: [0.93011086, 0.74540421, 0.74540421], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 },
     'diamond-blue-1': { color: [0.46207700, 0.59720179, 0.72305513], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 },
-    'diamond-green-1': { color: [0.58407842, 0.76815115, 0.65140564], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 }
+    'diamond-green-1': { color: [0.58407842, 0.76815115, 0.65140564], absorptionFactor: 1, boostFactors: [2, 2, 2], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.4, bounces: 6 },
+    // Added 03.12 for Alina: iJewel's library stones (Diamond brown, Diamond black) tuned here. Champagne is a light
+    // peach-beige like her reference photo, Black is dark with light only off the facets
+    'diamond-brown': { color: [0.90466117, 0.7156935, 0.59720179], absorptionFactor: 1, boostFactors: [1.8, 1.65, 1.5], envMapIntensity: 1.5, gammaFactor: 1.09, rIndexDelta: 0.004, reflectivity: 0.46, refractiveIndex: 2.42, bounces: 6 },
+    'diamond-black': { color: [0.04231141, 0.04231141, 0.04666509], absorptionFactor: 6, boostFactors: [1, 1, 1], envMapIntensity: 1.2, gammaFactor: 1, rIndexDelta: 0, reflectivity: 0.6, refractiveIndex: 2.42, bounces: 5 }
   };
   function near(a, b) { return Math.abs(a - b) < 1e-3; }
   function keepCentreColour() {
@@ -743,7 +748,7 @@
     return { axis: { key: 'carat', label: 'Carat', kind: 'option', options: opts, virtual: 'carat' }, opts: opts };
   }
   var METALS = { white: '#E4E4E0', rose: '#E3AE99', yellow: '#DDBB6A' };
-  var STONES = { white: '#F5F7F9', yellow: '#F1DE96', pink: '#F0C3CF', blue: '#B9CFEC', green: '#C1E0CA' };
+  var STONES = { white: '#F5F7F9', yellow: '#F1DE96', pink: '#F0C3CF', blue: '#B9CFEC', green: '#C1E0CA', champagne: '#E9C9AE', black: '#2B2B2E' };
 
   // ---- Icons, drawn on a 40 grid, stroke in the text colour ----
   function pts(cx, cy, rx, ry, n, rot) {
