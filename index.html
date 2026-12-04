@@ -1212,15 +1212,43 @@
         ct.innerHTML = '<div class="carat-head"><span class="step-count">Carat weight</span><span class="v"></span></div>' +
           '<div class="carat-row"><span>1/2 ct</span><input type="range" aria-label="Carat weight"><span>5 ct</span></div>';
         var rng = ct.querySelector('input');
-        rng.min = CT_MIN; rng.max = CT_MAX; rng.step = CT_STEP; rng.value = caratValue;
+        // Smooth (04.12): the thumb follows the finger freely, the value shown is the nearest half carat,
+        // and on release the thumb glides to it. Arrow keys glide one half carat at a time.
+        rng.min = CT_MIN; rng.max = CT_MAX; rng.step = 'any'; rng.value = caratValue;
+        var glide = 0;
+        var snap = function (v) { return Math.min(CT_MAX, Math.max(CT_MIN, Math.round(v / CT_STEP) * CT_STEP)); };
+        var fill = function (v) { rng.style.setProperty('--pct', ((v - CT_MIN) / (CT_MAX - CT_MIN) * 100) + '%'); };
         var paint = function () {
-          rng.style.setProperty('--pct', ((caratValue - CT_MIN) / (CT_MAX - CT_MIN) * 100) + '%');
           rng.setAttribute('aria-valuetext', caratText(caratValue));
           ct.querySelector('.v').textContent = caratText(caratValue);
         };
-        rng.addEventListener('input', function () { caratValue = +rng.value; paint(); renderCarat(); });
-        rng.addEventListener('change', function () { updateWhatsApp(); });
-        paint();
+        var settle = function (to) {
+          cancelAnimationFrame(glide);
+          var from = +rng.value, t0 = 0;
+          var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          var tick = function (t) {
+            t0 = t0 || t;
+            var k = reduce ? 1 : Math.min(1, (t - t0) / 220), e = 1 - Math.pow(1 - k, 3);
+            var v = from + (to - from) * e;
+            rng.value = v; fill(v);
+            if (k < 1) glide = requestAnimationFrame(tick);
+          };
+          glide = requestAnimationFrame(tick);
+        };
+        var pick = function (v) {
+          if (v === caratValue) return;
+          caratValue = v; paint(); renderCarat();
+        };
+        rng.addEventListener('input', function () { cancelAnimationFrame(glide); fill(+rng.value); pick(snap(+rng.value)); });
+        rng.addEventListener('change', function () { settle(snap(+rng.value)); pick(snap(+rng.value)); updateWhatsApp(); });
+        rng.addEventListener('keydown', function (e) {
+          var d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 2, PageDown: -2 }[e.key];
+          var to = e.key === 'Home' ? CT_MIN : e.key === 'End' ? CT_MAX : d ? snap(caratValue + d * CT_STEP) : null;
+          if (to === null) return;
+          e.preventDefault();
+          pick(to); settle(to); updateWhatsApp();
+        });
+        fill(caratValue); paint();
         step.appendChild(ct);
       }
       if (axis.key === 'shank' || axis.key === 'head') {

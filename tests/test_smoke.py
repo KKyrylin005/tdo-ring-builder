@@ -29,12 +29,18 @@ def test_one_carat_and_all_shapes(page, base_url):
     assert page.locator('[data-axis="carat"]').count() == 0
     assert 'ct' not in page.locator('[data-axis="shape"] .step-value').inner_text()
     rng = page.locator('#steps [data-axis="shape"] .carat input[type=range]')
-    assert rng.evaluate('e => [e.min, e.max, e.step, e.value]') == ['0.5', '5', '0.5', '2']
+    assert rng.evaluate('e => [e.min, e.max, e.step, e.value]') == ['0.5', '5', 'any', '2']
     rng.fill('3.5')
     assert page.locator('#steps [data-axis="shape"] .carat .v').inner_text() == '3.5 ct'
     assert page.locator('[data-review="carat"] .v').inner_text() == '3.5 ct'
     rng.fill('0.5')
     assert page.locator('#steps [data-axis="shape"] .carat .v').inner_text() == '1/2 ct'
+    # dragging between marks shows the nearest half carat and settles on it
+    rng.fill('2.8')
+    assert page.locator('#steps [data-axis="shape"] .carat .v').inner_text() == '3 ct'
+    page.wait_for_function("Math.abs(document.querySelector('.carat input').value - 3) < 1e-6")
+    rng.focus(); page.keyboard.press('ArrowLeft')
+    assert page.locator('#steps [data-axis="shape"] .carat .v').inner_text() == '2.5 ct'
     assert page.errors == []
 
 
