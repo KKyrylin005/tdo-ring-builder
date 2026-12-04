@@ -15,7 +15,8 @@ SHAPES = ['Round', 'Oval', 'Pear', 'Cushion', 'Emerald', 'Marquise', 'Heart', 'R
 
 
 def test_one_carat_and_all_shapes(page, base_url):
-    """Every ring is shown at 2 ct (23.11): no Carat step, the 2.00 ct shows next to the shape,
+    """Every ring is shown at 2 ct (23.11): no Carat step. 04.12: the carat is picked on a slider under the
+    shapes (1/2 to 5 ct in halves, 2 ct to start) and no longer shows next to the shape;
     the 11 shapes of the requirements are there and each has its own icon."""
     open_builder(page, base_url)
     page.wait_for_selector('#ring-3d.ready', timeout=90000)
@@ -26,7 +27,14 @@ def test_one_carat_and_all_shapes(page, base_url):
     icons = tiles.evaluate_all('els => els.map(e => e.querySelector("svg").innerHTML)')
     assert len(set(icons)) == len(icons), 'every shape needs its own icon'
     assert page.locator('[data-axis="carat"]').count() == 0
-    assert '2.00 ct' in page.locator('[data-axis="shape"] .step-value').inner_text()
+    assert 'ct' not in page.locator('[data-axis="shape"] .step-value').inner_text()
+    rng = page.locator('#steps [data-axis="shape"] .carat input[type=range]')
+    assert rng.evaluate('e => [e.min, e.max, e.step, e.value]') == ['0.5', '5', '0.5', '2']
+    rng.fill('3.5')
+    assert page.locator('#steps [data-axis="shape"] .carat .v').inner_text() == '3.5 ct'
+    assert page.locator('[data-review="carat"] .v').inner_text() == '3.5 ct'
+    rng.fill('0.5')
+    assert page.locator('#steps [data-axis="shape"] .carat .v').inner_text() == '1/2 ct'
     assert page.errors == []
 
 

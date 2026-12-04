@@ -293,6 +293,23 @@
   @keyframes tile-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
   .band-metal.open .tile { animation: tile-in var(--t-fill) var(--ease) both; animation-delay: calc(140ms + var(--i, 0) * 70ms); }
   .band-metal.open .step-count { animation: fade var(--t-enter) var(--ease) both; animation-delay: 80ms; }
+  /* Carat slider under the shapes (04.12): 1/2 to 5 ct in halves. The 3D view always shows a 2 ct stone */
+  .carat { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+  .carat-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .carat-head .v { font-size: 14px; line-height: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .carat-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font-size: 12px; line-height: 16px; color: var(--text-2); }
+  .carat input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer;
+    --pct: 33.33%; }
+  .carat input[type=range]::-webkit-slider-runnable-track { height: 4px; background:
+      repeating-linear-gradient(90deg, transparent 0 calc(100% / 9 - 2px), #fff calc(100% / 9 - 2px) calc(100% / 9)),
+      linear-gradient(90deg, var(--green) 0 var(--pct), var(--line) var(--pct) 100%); }
+  .carat input[type=range]::-moz-range-track { height: 4px; background:
+      repeating-linear-gradient(90deg, transparent 0 calc(100% / 9 - 2px), #fff calc(100% / 9 - 2px) calc(100% / 9)),
+      linear-gradient(90deg, var(--green) 0 var(--pct), var(--line) var(--pct) 100%); }
+  .carat input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: var(--green); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--green); transition: transform var(--t-fast) var(--ease); }
+  .carat input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--green); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--green); }
+  .carat input[type=range]:active::-webkit-slider-thumb { transform: scale(.94); }
+  .carat input[type=range]:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
   .review { border-top: 1px solid var(--line); }
   .review-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: 13px; }
   .review-row[hidden] { display: none; }
@@ -438,7 +455,7 @@
   <section class="builder" aria-label="Build your ring">
     <div class="stage">
       <div id="ring-3d" role="group" aria-label="3D view of your ring"><div class="status" id="status" role="status"><span class="loader" aria-hidden="true"><span class="loader-mark"></span><span class="loader-line"></span></span><span class="sr-only">Loading your ring</span></div><div class="zoom-hint" id="zoom-hint" aria-hidden="true">Use Ctrl + scroll to zoom</div></div>
-      <div class="note">3D preview of your ring, shown with a 2 ct centre stone. Other carat sizes are available on request: chat with your specialist. Every ring is crafted to order to these choices</div>
+      <div class="note">3D preview of your ring, always shown with a 2 ct centre stone. Your ring is crafted to order in the carat weight you choose</div>
     </div>
 
     <div class="panel">
@@ -569,10 +586,15 @@
     var opts = Object.keys(PAVE_LOOKS).map(function (c) { return { key: c, label: c, state: c === paveColor ? 'selected' : 'available' }; });
     return { axis: { key: PAVE_KEY, label: PAVE_LABEL, kind: 'material', options: opts, virtual: 'pave' }, opts: opts };
   }
+  // Carat chosen on the slider: 0.5 to 5 in halves. Only recorded (summary, WhatsApp, link): every 3D model is 2 ct
+  var CT_MIN = .5, CT_MAX = 5, CT_STEP = .5;
+  var caratValue = (function () { var v = parseFloat(params.get('ct')); return v >= CT_MIN && v <= CT_MAX && v * 2 === Math.round(v * 2) ? v : 2; })();
+  function caratText(v) { return (v === .5 ? '1/2' : String(v)) + ' ct'; }
   function ringLink() {
     return location.origin + location.pathname + '?' + (CONFIG.id !== CONFIG_ID ? 'id=' + CONFIG.id + '&' : '') + 'state=' + encodeURIComponent(session.stateString()) +
       (paveChosen() && paveColor !== 'White' ? '&pave=' + paveColor : '') +
-      (haloChosen() && haloColor !== 'White' ? '&halo=' + haloColor : '');
+      (haloChosen() && haloColor !== 'White' ? '&halo=' + haloColor : '') +
+      (caratValue !== 2 ? '&ct=' + caratValue : '');
   }
   function viewers3d() { return (window.webGiViewers || []).slice(); }
   // Returns true once the stones wear the chosen colour, so the watcher can rest.
@@ -963,8 +985,6 @@
       if (!step) return;
       var current = x.opts.filter(function (o) { return o.state === 'selected'; })[0];
       var text = current ? current.label : '', reviewText = text;
-      var carat = fixedValue('carat');
-      if (x.axis.key === 'shape' && carat && !caratMode) text += ' · ' + carat;
       if (x.axis.key === 'shank' && paveChosen()) text += ' · ' + paveColor + ' side stones';
       if (x.axis.key === 'head' && haloChosen()) text += ' · ' + haloColor + ' halo stones';
       if (x.axis.key === 'headMetal' && mixMetals) {
@@ -1186,6 +1206,23 @@
         }));
       });
       step.appendChild(row);
+      if (axis.key === 'shape') {
+        var ct = document.createElement('div');
+        ct.className = 'carat';
+        ct.innerHTML = '<div class="carat-head"><span class="step-count">Carat weight</span><span class="v"></span></div>' +
+          '<div class="carat-row"><span>1/2 ct</span><input type="range" aria-label="Carat weight"><span>5 ct</span></div>';
+        var rng = ct.querySelector('input');
+        rng.min = CT_MIN; rng.max = CT_MAX; rng.step = CT_STEP; rng.value = caratValue;
+        var paint = function () {
+          rng.style.setProperty('--pct', ((caratValue - CT_MIN) / (CT_MAX - CT_MIN) * 100) + '%');
+          rng.setAttribute('aria-valuetext', caratText(caratValue));
+          ct.querySelector('.v').textContent = caratText(caratValue);
+        };
+        rng.addEventListener('input', function () { caratValue = +rng.value; paint(); renderCarat(); });
+        rng.addEventListener('change', function () { updateWhatsApp(); });
+        paint();
+        step.appendChild(ct);
+      }
       if (axis.key === 'shank' || axis.key === 'head') {
         // Stones colour: side stones open under the bands when a band with side stones is picked,
         // halo stones under the head styles when Halo or Hidden Halo is picked
@@ -1280,7 +1317,7 @@
       var key = x.axis.key;
       if (key === 'headMetal' && bandMetal) { reviewRow('headMetal', 'Head metal', i); reviewRow('shankMetal', 'Band metal', i); return; }
       reviewRow(key, stepNames[i], i);
-      if (key === 'shape' && !caratMode && fixedValue('carat')) reviewRow('carat', 'Carat', -1).querySelector('.v').textContent = fixedValue('carat');
+      if (key === 'shape') reviewRow('carat', 'Carat', i).querySelector('.v').textContent = caratText(caratValue);
       if (key === 'shank') reviewRow(PAVE_KEY, 'Side stones', i).hidden = true;
       if (key === 'head') reviewRow(HALO_KEY, HALO_LABEL, i).hidden = true;
     });
@@ -1487,9 +1524,14 @@
     a.href = 'https://wa.me/971585363996?text=' + encodeURIComponent(text);
   }
 
+  function renderCarat() {
+    var rr = stepsEl.querySelector('[data-review="carat"] .v');
+    if (rr) rr.textContent = caratText(caratValue);
+  }
   function summary() {
     var sel = session.selection();
     var parts = session.axes().filter(function (a) { return sel[a.key] && !isPaveAxis(a); }).map(function (a) {
+      if (a.key === 'carat') return 'Carat: ' + caratText(caratValue);
       var o = (a.options || []).filter(function (x) { return x.key === sel[a.key]; })[0];
       return axisName(a) + ': ' + (o ? o.label : sel[a.key]);
     });
