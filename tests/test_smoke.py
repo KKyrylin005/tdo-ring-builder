@@ -44,10 +44,11 @@ def test_one_carat_and_all_shapes(page, base_url):
     assert page.errors == []
 
 
-NEW_BANDS = ['Solitaire', 'Pavé', 'Twisted', 'Marquise & round', 'Double pavé', 'Flush accent', 'Side stone']
+NEW_BANDS = ['Solitaire', 'Pavé', 'Classic Twisted', 'Bezel Accents', 'Double pavé', 'Flush Accent', '4 Round Accents']
 # Chiraj's 8 bands from 29.11
-NEW_BANDS += ['Wide band', 'Riviera', 'Central Park', 'Floating marquise', 'Floating pear pavé', 'Half moon side stones', 'Pear side stones', 'Tapered baguette']
-NEW_BANDS += ['Double twist', '3-sided pavé', 'Diamond arch', 'Scatter']
+NEW_BANDS += ['Wide band', 'Riviera', 'Marquise Petals', 'Marquise Band', 'Pear Trilogy Pavé', 'Half-moon Trilogy', 'Pear Sides', 'Baguette Sides']
+NEW_BANDS += ['Twisted Pavé', '3-sided Pavé', 'Diamond arch', 'Round Scatter']
+# 04.12 the bands got shop names from Alina (Twisted is Classic Twisted, Side stone is 4 Round Accents...)
 
 
 def test_bands_have_icons_and_side_stones(page, base_url):
@@ -67,7 +68,7 @@ def test_bands_have_icons_and_side_stones(page, base_url):
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Solitaire').first.click()
     page.wait_for_function("document.querySelector('[data-axis=\"shank\"] .step-value').textContent.startsWith('Solitaire')")
     assert 'open' not in side.get_attribute('class')
-    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Side stone').first.click()
+    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='4 Round Accents').first.click()
     page.wait_for_function("document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
     # 29.11 bands: Wide band is plain metal, Riviera is set with stones all round
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Wide band').first.click()

@@ -751,9 +751,22 @@
   // Bands with side stones, by label: every pavé band, the twisted band (one strand is set with stones),
   // plus the marquise, bezel, accent and side-stone bands, and Chiraj's stone bands from 29.11
   function hasSideStones(label) { return /pav|twist|marquise|bezel|accent|side stone|riviera|central park|baguette|half moon|pear|arch|scatter/i.test(label || ''); }
+  // 04.12 the bands got shop names (Central Park is now Marquise Petals, Side stone is 4 Round Accents...), so the
+  // icon and the side stones go by the iJewel key, which a rename keeps. The label is the fallback for new bands.
+  // key: [icon, has side stones]
+  var BAND_KEYS = {
+    'so01': ['solitaire', false], 'pa02': ['pave', true], 'pa06': ['twistedPave', true], 'pa03': ['vintageBezel', true],
+    'pa07': ['splitPave', true], 'ss01': ['flushAccent', true], 'ss02': ['sideStone', true], 'wide-band': ['wideBand', false],
+    'riviera': ['riviera', true], 'central-park': ['centralPark', true], 'floating-marquise': ['floatingMarquise', true],
+    'floating-pear-pave': ['floatingPearPave', true], 'half-moon-side-stones': ['halfMoon', true],
+    'pear-side-stones': ['pearSideStones', true], 'tapered-baguette': ['taperedBaguette', true],
+    'double-twist': ['doubleTwist', true], '3-sided-pave': ['threeSidedPave', true], 'diamond-arch': ['diamondArch', true],
+    'scatter': ['scatter', true]
+  };
   function paveChosen() {
     var sel = session.selection(), band = session.axes().filter(function (a) { return a.key === 'shank'; })[0];
     var o = band && (band.options || []).filter(function (x) { return x.key === sel.shank; })[0];
+    if (o && BAND_KEYS[o.key]) return BAND_KEYS[o.key][1];
     return !!o && hasSideStones(o.label);
   }
   // The label of a list that has one option only (Carat is fixed at 2 ct), or ''
@@ -917,7 +930,8 @@
       return headIcon(/6/.test(k) && /prong/.test(k) ? 6 : (/4/.test(k) && /prong/.test(k) ? 4 : 0));
     }
     if (axis.key === 'shank') {
-      // By label only: iJewel keys can carry old names (Solitaire's key is "solitairepave")
+      if (BAND_KEYS[opt.key] && BANDS[BAND_KEYS[opt.key][0]]) return BANDS[BAND_KEYS[opt.key][0]];
+      // A band not in BAND_KEYS goes by its label
       var l = opt.label.toLowerCase();
       // The Twisted band has one strand set with stones (requirements, 20.11)
       if (l.indexOf('double twist') > -1) return BANDS.doubleTwist;
