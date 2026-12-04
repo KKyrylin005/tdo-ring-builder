@@ -1534,6 +1534,12 @@
     root.__tdoFullScreen = true;
     root.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.viewer-options button');
+      if (b && b.getAttribute('aria-label') === 'Reset view' && viewerHandle) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        try { var cam = viewerHandle.viewer.scene.activeCamera; startView(cam, cam.getControls()); viewerHandle.viewer.setDirty(); } catch (err) { console.warn('reset view', err); }
+        return;
+      }
       if (!b || b.getAttribute('aria-label') !== 'Full screen') return;
       if (!container.requestFullscreen) return;
       e.preventDefault();
@@ -1767,16 +1773,36 @@
     if (tone && tone.extension) tone.extension.clipBackground = false;
     viewer.setDirty();
   }
-  // On a phone the fitted ring looked small in the short view: start about a fifth closer (never inside the zoom limit)
-  var PHONE = matchMedia('(max-width: 960px)');
-  function closerOnPhone(camera, controls) {
-    if (!PHONE.matches || !camera || !camera.target) return;
+  // Start view (04.12, Alina): the ring seen from the front and above, the stone face up, turned a little to the
+  // left, and closer than the side view the viewer fits to. Reset view comes back here too.
+  var START_VIEW = { yaw: -25, pitch: 58, zoom: 0.72 }, fitDistance = 0;
+  function startView(camera, controls) {
+    if (!camera || !camera.target) return;
     try {
-      var d = camera.position.distanceTo(camera.target), want = Math.max(d * 0.82, (controls.minDistance || 0) + 0.05);
-      if (want >= d) return;
-      camera.position.sub(camera.target).multiplyScalar(want / d).add(camera.target);
+      var t = camera.target, off = camera.position.clone().sub(t);
+      var fitted = fitDistance || (fitDistance = off.length());
+      var d = Math.max(fitted * START_VIEW.zoom, ((controls && controls.minDistance) || 0) + 0.05);
+      var yaw = START_VIEW.yaw * Math.PI / 180, pitch = START_VIEW.pitch * Math.PI / 180;
+      off.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d);
+      camera.position.copy(t).add(off);
       camera.positionTargetUpdated(true);
-    } catch (e) { console.warn('phone camera', e); }
+    } catch (e) { console.warn('start view', e); }
+  }
+  // The viewer glides the camera in to fit the ring; the start view is set once that glide has ended,
+  // or the glide would carry on and undo it
+  function cameraSettled(h, maxMs) {
+    return new Promise(function (res) {
+      var cam; try { cam = h.viewer.scene.activeCamera; } catch (e) {}
+      if (!cam || !cam.position) return res();
+      var t0 = Date.now(), last = cam.position.clone(), still = 0;
+      (function tick() {
+        var moved = cam.position.distanceTo(last) > 1e-5;
+        last.copy(cam.position);
+        still = moved ? 0 : still + 1;
+        if (still >= 8 || Date.now() - t0 > maxMs) return res();
+        requestAnimationFrame(tick);
+      })();
+    });
   }
   function mountRingViewer(box, ringSession) {
     return api.mountViewer(box, ringSession, VIEW_OPTS).then(function (handle) {
@@ -1832,9 +1858,13 @@
       watchPave();
       return viewerReady(h, 20000).then(function () { return viewerStill(h, 8, 4000); });
     }).then(function () {
+      return cameraSettled(viewerHandle, 6000);
+    }).then(function () {
       if (views[caratIdx]) views[caratIdx].setup = true;
       if (caratMode) box.setAttribute('data-shown', CARATS[caratIdx][0]);
-      try { var cam = viewerHandle.viewer.scene.activeCamera; closerOnPhone(cam, cam.getControls()); } catch (e) {}
+      try { var cam = viewerHandle.viewer.scene.activeCamera; startView(cam, cam.getControls()); viewerHandle.viewer.setDirty(); } catch (e) {}
+      return frames(2);
+    }).then(function () {
       box.classList.add('ready');
       // Low-memory phones build the other carats only once the shopper opens the Carat step
       if (caratMode && !(navigator.deviceMemory && navigator.deviceMemory < 4)) idle(prewarmAll);

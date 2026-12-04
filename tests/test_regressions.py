@@ -136,3 +136,20 @@ def test_halo_stones_have_their_own_colour(page, base_url):
     # 4 Prong has no halo: the choice folds away
     page.locator('[data-axis="head"] > .opts .tile').filter(has=page.get_by_text('4 Prong', exact=True)).first.click()
     page.wait_for_function(f"!document.querySelector('{row}').classList.contains('open')")
+
+
+# 04.12 (Alina): the ring starts in a front view from above, and Reset view comes back to it
+PITCH = """() => { const c = webGiViewers[0].scene.activeCamera; const o = c.position.clone().sub(c.target);
+  return Math.asin(o.y / o.length()) * 180 / Math.PI; }"""
+
+
+def test_ring_starts_from_above_and_reset_returns_there(page, base_url):
+    open_builder(page, base_url)
+    page.wait_for_selector('#ring-3d.ready', timeout=60000)
+    assert 50 < page.evaluate(PITCH) < 65
+    # turn to the side view, then Reset view
+    page.evaluate("""() => { const c = webGiViewers[0].scene.activeCamera; const d = c.position.distanceTo(c.target);
+      c.position.copy(c.target).add(c.position.clone().set(0, 0, d)); c.positionTargetUpdated(true); }""")
+    assert abs(page.evaluate(PITCH)) < 5
+    page.locator('#ring-3d button[aria-label="Reset view"]').click()
+    page.wait_for_function(f"({PITCH})() > 50", timeout=10000)
