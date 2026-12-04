@@ -26,7 +26,7 @@ def test_no_horizontal_overflow_on_phones(browser, base_url, w):
     pg = ctx.new_page()
     open_builder(pg, base_url)
     go_to_step(pg, 'Band')
-    tile(pg, 'shank', 'Pavé').click(); pg.wait_for_timeout(800)
+    tile(pg, 'shank', 'Pavé 1/2').click(); pg.wait_for_timeout(800)
     sw = pg.evaluate('document.documentElement.scrollWidth'); cw = pg.evaluate('document.documentElement.clientWidth')
     assert sw <= cw, f'page {sw}px wider than screen {cw}px'
     # tiles of every section stay inside their section
@@ -50,9 +50,9 @@ def test_phone_shows_every_section_under_the_ring(browser, base_url):
 def test_fast_band_switch_leaves_ui_in_step_with_selection(page, base_url):
     open_builder(page, base_url)
     go_to_step(page, 'Band')
-    tile(page, 'shank', 'Pavé').click()
+    tile(page, 'shank', 'Pavé 1/2').click()
     tile(page, 'shank', 'Solitaire').click()
-    tile(page, 'shank', 'Pavé').click()
+    tile(page, 'shank', 'Pavé 1/2').click()
     tile(page, 'shank', 'Solitaire').click()
     page.wait_for_timeout(2500)
     pressed = page.locator('[data-axis="shank"] > .opts .tile[aria-pressed="true"]').inner_text()

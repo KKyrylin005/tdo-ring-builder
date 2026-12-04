@@ -39,7 +39,7 @@ def test_zoom_stops_after_model_change_and_in_fullscreen(page, base_url):
     open_builder(page, base_url)
     page.wait_for_selector('#ring-3d.ready', timeout=60000)
     zoom_to_limit(page)
-    for axis, label in [('shape', 'Marquise'), ('shank', 'Double pavé')]:
+    for axis, label in [('shape', 'Marquise'), ('shank', 'Split Pavé')]:
         tile(page, axis, label).click()
         page.wait_for_timeout(2500)
         zoom_to_limit(page)

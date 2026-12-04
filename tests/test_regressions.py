@@ -6,7 +6,7 @@ from conftest import open_builder, tile, go_to_step
 def test_pave_param_rejects_prototype_keys(page, base_url):
     open_builder(page, base_url, '?pave=constructor')
     go_to_step(page, 'Band')
-    tile(page, 'shank', 'Pavé').click()
+    tile(page, 'shank', 'Pavé 1/2').click()
     page.wait_for_function("document.querySelector('[data-axis=\"shank\"] .step-value').textContent.includes('Pav')")
     value = page.locator('[data-axis="shank"] .step-value').inner_text()
     assert 'constructor' not in value, value
@@ -18,7 +18,7 @@ def test_pave_param_does_not_rebuild_the_material_in_a_loop(page, base_url):
     open_builder(page, base_url, '?pave=constructor')
     page.wait_for_selector('#ring-3d.ready', timeout=60000)
     go_to_step(page, 'Band')
-    tile(page, 'shank', 'Pavé').click()
+    tile(page, 'shank', 'Pavé 1/2').click()
     version = """() => { const vs = window.webGiViewers; const v = vs[vs.length - 1]; let m = null;
       v.scene.modelRoot.traverse(o => { if (o.isMesh && o.material && ['Gem 02', 'Gem 05'].includes(o.material.name)) m = o.material; });
       return m ? m.version : null; }"""
