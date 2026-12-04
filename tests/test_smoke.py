@@ -44,11 +44,11 @@ def test_one_carat_and_all_shapes(page, base_url):
     assert page.errors == []
 
 
-NEW_BANDS = ['Solitaire', 'Pavé', 'Classic Twisted', 'Bezel Accents', 'Double pavé', 'Flush Accent', '4 Round Accents']
+NEW_BANDS = ['Solitaire', 'Pavé 1/2', 'Classic Twisted', 'Bezel Accents', 'Split Pavé', 'Flush Accent', '4 Round Accents']
 # Chiraj's 8 bands from 29.11
-NEW_BANDS += ['Wide band', 'Riviera', 'Marquise Petals', 'Marquise Band', 'Pear Trilogy Pavé', 'Half-moon Trilogy', 'Pear Sides', 'Baguette Sides']
-NEW_BANDS += ['Twisted Pavé', '3-sided Pavé', 'Diamond arch', 'Round Scatter']
-# 04.12 the bands got shop names from Alina (Twisted is Classic Twisted, Side stone is 4 Round Accents...)
+NEW_BANDS += ['Cigar Band', 'Pavé 3/4', 'Marquise Petals', 'Marquise Band', 'Pear Trilogy Pavé', 'Half-moon Trilogy', 'Pear Sides', 'Baguette Sides']
+NEW_BANDS += ['Twisted Pavé', '3-sided Pavé', 'Solitaire Cathedral', 'Round Scatter']
+# 04.12 the bands got shop names from Alina (Wide band is Cigar Band, Riviera is Pavé 3/4, Side stone is 4 Round Accents...)
 
 
 def test_bands_have_icons_and_side_stones(page, base_url):
@@ -70,10 +70,10 @@ def test_bands_have_icons_and_side_stones(page, base_url):
     assert 'open' not in side.get_attribute('class')
     page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='4 Round Accents').first.click()
     page.wait_for_function("document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
-    # 29.11 bands: Wide band is plain metal, Riviera is set with stones all round
-    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Wide band').first.click()
+    # 29.11 bands: Cigar Band (Wide band) is plain metal, Pavé 3/4 (Riviera) is set with stones
+    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Cigar Band').first.click()
     page.wait_for_function("!document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
-    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Riviera').first.click()
+    page.locator('#steps [data-axis="shank"] > .opts .tile', has_text='Pavé 3/4').first.click()
     page.wait_for_function("document.querySelector('.side-stones[data-axis=sideStones]').classList.contains('open')")
     assert page.errors == []
 
